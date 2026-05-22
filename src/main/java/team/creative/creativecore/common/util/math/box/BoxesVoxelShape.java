@@ -1,6 +1,7 @@
 package team.creative.creativecore.common.util.math.box;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 
@@ -285,5 +286,12 @@ public class BoxesVoxelShape extends SliceShape {
     @Override
     public String toString() {
         return "AABBListVoxelShape[" + boxes + "]";
+    }
+
+    public Iterator<?> sable$allBoxes() {
+        List<dev.ryanhcode.sable.companion.math.BoundingBox3d> result = new ArrayList<>(boxes.size());
+        for (ABB abb : boxes)
+            result.add(new dev.ryanhcode.sable.companion.math.BoundingBox3d(abb.minX, abb.minY, abb.minZ, abb.maxX, abb.maxY, abb.maxZ));
+        return result.iterator();
     }
 }
