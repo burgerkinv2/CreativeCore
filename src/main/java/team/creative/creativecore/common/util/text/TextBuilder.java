@@ -38,6 +38,8 @@ public class TextBuilder {
     }
     
     public TextBuilder translateIfCan(String text) {
+        if (text == null)
+            return this;
         String translated = GuiControl.translate(text);
         if (!translated.equals(text))
             text(translated);
