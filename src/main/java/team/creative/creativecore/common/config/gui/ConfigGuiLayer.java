@@ -85,11 +85,8 @@ public class ConfigGuiLayer extends GuiLayer {
             if (key.requiresRestart || key.hideFromGUI)
                 continue;
 
-            String path = "config." + String.join(".", holder.path());
-            if (!path.endsWith("."))
-                path += ".";
-            String caption = translateOrDefault(path + key.name + ".name", key.name);
-            String comment = path + key.name + ".comment";
+            String caption = translateConfig(holder.path(), key.name, "name", key.name);
+            String comment = translateConfig(holder.path(), key.name, "comment", null);
             if (key.isFolder()) {
                 if (!key.holder().isEmpty(side)) {
                     GuiRow row = new GuiRow();
@@ -131,6 +128,17 @@ public class ConfigGuiLayer extends GuiLayer {
             rootHolder.load(provider(), false, true, JsonUtils.get(ROOT, rootHolder.path()), Side.CLIENT);
             CreativeCore.CONFIG_HANDLER.save(provider(), Side.CLIENT);
         }
+    }
+
+    public static String translateConfig(String[] path, String key, String suffix, String fallback) {
+        String prefix = "config." + String.join(".", path);
+        if (!prefix.endsWith("."))
+            prefix += ".";
+
+        String translated = translateOrDefault(prefix + key + "." + suffix, null);
+        if (translated != null)
+            return translated;
+        return translateOrDefault("config." + key + "." + suffix, fallback);
     }
 
     public void done() {

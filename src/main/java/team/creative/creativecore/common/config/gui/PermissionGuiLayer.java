@@ -153,11 +153,8 @@ public class PermissionGuiLayer extends GuiLayer {
                     
                     if (rows.size() <= i) {
                         GuiRow row = new GuiRow();
-                        String path = "config." + String.join(".", holder.path());
-                        if (!path.endsWith("."))
-                            path += ".";
-                        String caption = translateOrDefault(path + key.name + ".name", key.name);
-                        String comment = path + key.name + ".comment";
+                        String caption = ConfigGuiLayer.translateConfig(holder.path(), key.name, "name", key.name);
+                        String comment = ConfigGuiLayer.translateConfig(holder.path(), key.name, "comment", null);
                         GuiColumn col = new GuiColumn();
                         col.setVAlign(VAlign.CENTER).add(new GuiLabel("label" + i).setTitle(Component.literal(caption + ":")).setTooltip(new TextBuilder().translateIfCan(comment)
                                 .build()));
