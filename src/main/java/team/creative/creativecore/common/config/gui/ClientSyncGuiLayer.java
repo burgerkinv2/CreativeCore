@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import team.creative.creativecore.CreativeCore;
@@ -31,16 +32,16 @@ import team.creative.creativecore.common.util.text.TextBuilder;
 import team.creative.creativecore.common.util.type.tree.CheckTree;
 
 public class ClientSyncGuiLayer extends GuiLayer {
-    
+
     public final CheckTree<ConfigKey> tree;
     public final ICreativeConfigHolder root;
     public CheckTree<ConfigKey>.CheckTreeEntry currentView;
-    
+
     public boolean changed = false;
-    
+
     public int nextAction;
     public boolean force;
-    
+
     public ClientSyncGuiLayer(ICreativeConfigHolder holder) {
         super("client-sync", 300, 200);
         this.root = holder;
@@ -50,7 +51,7 @@ public class ClientSyncGuiLayer extends GuiLayer {
             if (x.control instanceof GuiTreeCheckBox && !((GuiTreeCheckBox) x.control).value)
                 ((GuiTreeCheckBox) x.control).partial = ((GuiTreeCheckBox) x.control).entry.isChildEnabled();
         });
-        
+
         BiConsumer<ConfigKey, Boolean> setter = (x, y) -> x.forceSynchronization = y;
         Function<ConfigKey, Boolean> getter = (x) -> x.forceSynchronization;
         Function<ConfigKey, Collection<? extends ConfigKey>> getChildren = (x) -> {
@@ -63,7 +64,7 @@ public class ClientSyncGuiLayer extends GuiLayer {
             }
             return null;
         };
-        
+
         List<ConfigKey> keys = new ArrayList<>();
         for (ConfigKey key : holder.fields())
             if (key.isWithoutForce(Side.CLIENT)) {
@@ -73,29 +74,28 @@ public class ClientSyncGuiLayer extends GuiLayer {
         this.tree = new CheckTree<>(keys, setter, getter, getChildren);
         this.currentView = tree.root;
     }
-    
+
     @Override
     public void create() {
         load(currentView);
     }
-    
+
     public void save() {
         getIntegratedParent().send(new ConfigurationClientPacket(root, tree));
     }
-    
+
     public void load(CheckTree<ConfigKey>.CheckTreeEntry entry) {
         if (!isEmpty())
             clear();
-        
+
         ICreativeConfigHolder holder = entry.content == null ? root : entry.content.holder();
-        
-        add(new GuiLeftRightBox().addLeft(new GuiLabel("path").setTitle(Component.literal("/" + String.join("/", holder.path())))).addRight(new GuiButton("back", x -> load(
-            entry.parent)).setTranslate("gui.back").setEnabled(entry.parent != null)));
+
+        add(new GuiLeftRightBox().addLeft(new GuiLabel("path").setTitle(Component.literal("/" + String.join("/", holder.path())))));
         this.currentView = entry;
-        
+
         GuiScrollY box = new GuiScrollY("").setExpandable().setDim(100, 100);
         add(box);
-        
+
         for (CheckTree<ConfigKey>.CheckTreeEntry key : currentView.children) {
             GuiRow row = new GuiRow();
             box.add(row);
@@ -104,7 +104,7 @@ public class ClientSyncGuiLayer extends GuiLayer {
             first.setVAlign(VAlign.CENTER);
             first.setAlign(Align.CENTER);
             first.add(new GuiTreeCheckBox(key));
-            
+
             GuiColumn second = (GuiColumn) new GuiColumn().setExpandableX();
             row.addColumn(second);
             String caption = translateOrDefault("config." + String.join(".", holder.path()) + "." + key.content.name + ".name", key.content.name);
@@ -114,22 +114,37 @@ public class ClientSyncGuiLayer extends GuiLayer {
             else
                 second.add(new GuiLabel(caption).setTitle(Component.literal(caption)).setTooltip(new TextBuilder().translateIfCan(comment).build()));
         }
-        
-        add(new GuiLeftRightBox().addLeft(new GuiButton("cancel", x -> {
-            nextAction = 0;
-            closeTopLayer();
-        }).setTranslate("gui.cancel")).addLeft(new GuiButton("config", x -> {
+
+        add(new GuiLeftRightBox().addLeft(new GuiButton("config", x -> {
             nextAction = 1;
             closeTopLayer();
-        }).setTranslate("gui.config")).addRight(new GuiButton("save", x -> {
-            nextAction = 0;
-            force = true;
-            save();
-            closeTopLayer();
-        }).setTitle(Component.translatable("gui.save"))));
+        }).setTranslate("gui.config")).addRight(new GuiButton("done", x -> done()).setTitle(CommonComponents.GUI_DONE)));
         reinit();
     }
-    
+
+    public void done() {
+        if (changed)
+            save();
+
+        if (currentView.parent != null) {
+            load(currentView.parent);
+            return;
+        }
+
+        force = true;
+        nextAction = 0;
+        super.closeTopLayer();
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == 256 && currentView.parent != null) {
+            load(currentView.parent);
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
     @Override
     public void closeTopLayer() {
         if (force || !changed) {
@@ -148,23 +163,23 @@ public class ClientSyncGuiLayer extends GuiLayer {
                 }
             }, DialogButton.YES, DialogButton.NO, DialogButton.CANCEL);
     }
-    
+
     public static class GuiTreeCheckBox extends GuiCheckBox {
-        
+
         public final CheckTree<ConfigKey>.CheckTreeEntry entry;
-        
+
         public GuiTreeCheckBox(CheckTree<ConfigKey>.CheckTreeEntry entry) {
             super(entry.content.name, entry.isEnabled());
             this.entry = entry;
             if (!value)
                 partial = entry.isChildEnabled();
         }
-        
+
         @Override
         public boolean mouseClicked(double x, double y, int button) {
             playSound(SoundEvents.UI_BUTTON_CLICK);
             this.value = !value;
-            
+
             if (value)
                 entry.enable();
             else
@@ -172,7 +187,7 @@ public class ClientSyncGuiLayer extends GuiLayer {
             raiseEvent(new GuiControlChangedEvent(this));
             return true;
         }
-        
+
     }
-    
+
 }

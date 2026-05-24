@@ -3,6 +3,7 @@ package team.creative.creativecore.common.config.gui;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import team.creative.creativecore.CreativeCore;
 import team.creative.creativecore.Side;
@@ -26,16 +27,16 @@ import team.creative.creativecore.common.util.mc.JsonUtils;
 import team.creative.creativecore.common.util.text.TextBuilder;
 
 public class ConfigGuiLayer extends GuiLayer {
-    
+
     public JsonObject ROOT = new JsonObject();
     public Side side;
-    
+
     public final ICreativeConfigHolder rootHolder;
     public ICreativeConfigHolder holder;
-    
+
     public int nextAction;
     public boolean force;
-    
+
     public ConfigGuiLayer(ICreativeConfigHolder holder, Side side) {
         super("config", 420, 234);
         this.flow = GuiFlow.STACK_Y;
@@ -43,12 +44,12 @@ public class ConfigGuiLayer extends GuiLayer {
         this.holder = holder;
         this.side = side;
     }
-    
+
     @Override
     public void create() {
         loadHolder(holder);
     }
-    
+
     public void savePage() {
         GuiTable table = get("box.table");
         JsonObject parent = null;
@@ -62,7 +63,7 @@ public class ConfigGuiLayer extends GuiLayer {
                 }
             }
     }
-    
+
     public void loadHolder(ICreativeConfigHolder holder) {
         if (!isEmpty()) {
             savePage();
@@ -70,22 +71,20 @@ public class ConfigGuiLayer extends GuiLayer {
         }
         GuiLeftRightBox upperBox = new GuiLeftRightBox();
         upperBox.addLeft(new GuiLabel("path").setTitle(Component.literal("/" + String.join("/", holder.path()))));
-        
-        upperBox.addRight(new GuiButton("back", x -> loadHolder(holder.parent())).setTranslate("gui.back").setEnabled(holder != rootHolder));
         this.holder = holder;
-        
+
         add(upperBox);
         GuiScrollY box = new GuiScrollY("box").setDim(100, 100).setExpandable();
         add(box);
-        
+
         GuiTable table = new GuiTable("table").setExpandable();
         box.add(table);
         JsonObject json = JsonUtils.tryGet(ROOT, holder.path());
-        
+
         for (ConfigKey key : holder.fields()) {
             if (key.requiresRestart || key.hideFromGUI)
                 continue;
-            
+
             String path = "config." + String.join(".", holder.path());
             if (!path.endsWith("."))
                 path += ".";
@@ -103,37 +102,28 @@ public class ConfigGuiLayer extends GuiLayer {
             } else {
                 if (!key.is(side))
                     continue;
-                
+
                 GuiConfigControl control = new GuiConfigControl((ConfigKeyType) key, side, caption, comment);
                 table.addRow(control);
                 control.init(json != null ? json.get(key.name) : null);
             }
-            
+
         }
-        
-        GuiLeftRightBox lowerBox = new GuiLeftRightBox().addLeft(new GuiButton("cancel", x -> {
-            nextAction = 0;
-            closeTopLayer();
-        }).setTitle(Component.translatable("gui.cancel")));
-        
+
+        GuiLeftRightBox lowerBox = new GuiLeftRightBox();
+
         if (side.isServer())
             lowerBox.addLeft(new GuiButton("client-config", x -> {
                 nextAction = 1;
                 closeTopLayer();
             }).setTitle(Component.translatable("gui.client-config")));
-        
-        lowerBox.addRight(new GuiButton("save", x -> {
-            nextAction = 0;
-            savePage();
-            sendUpdate();
-            force = true;
-            closeTopLayer();
-        }).setTranslate("gui.save"));
+
+        lowerBox.addRight(new GuiButton("done", x -> done()).setTitle(CommonComponents.GUI_DONE));
         add(lowerBox);
-        
+
         reinit();
     }
-    
+
     public void sendUpdate() {
         if (side.isServer())
             getIntegratedParent().send(new ConfigurationChangePacket(rootHolder, ROOT));
@@ -141,6 +131,21 @@ public class ConfigGuiLayer extends GuiLayer {
             rootHolder.load(provider(), false, true, JsonUtils.get(ROOT, rootHolder.path()), Side.CLIENT);
             CreativeCore.CONFIG_HANDLER.save(provider(), Side.CLIENT);
         }
+    }
+
+    public void done() {
+        savePage();
+        if (ROOT.size() != 0)
+            sendUpdate();
+
+        if (holder != rootHolder) {
+            loadHolder(holder.parent());
+            return;
+        }
+
+        force = true;
+        nextAction = 0;
+        super.closeTopLayer();
     }
 
     @Override
@@ -151,7 +156,7 @@ public class ConfigGuiLayer extends GuiLayer {
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
-    
+
     @Override
     public void closeTopLayer() {
         savePage();
@@ -172,5 +177,5 @@ public class ConfigGuiLayer extends GuiLayer {
                 }
             }, DialogButton.YES, DialogButton.NO, DialogButton.CANCEL);
     }
-    
+
 }
