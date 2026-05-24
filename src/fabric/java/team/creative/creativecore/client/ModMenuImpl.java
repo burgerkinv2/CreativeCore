@@ -25,14 +25,7 @@ public class ModMenuImpl implements ModMenuApi {
         return (screen) -> {
             ICreativeConfigHolder holder = CreativeConfigRegistry.ROOT.followPath(modid);
             if (holder != null && !holder.isEmpty(Side.CLIENT))
-                return new GuiScreenIntegration(new ConfigGuiLayer(holder, Side.CLIENT)) {
-                    
-                    @Override
-                    public void onClose() {
-                        this.minecraft.setScreen(screen);
-                    }
-                    
-                };
+                return new GuiScreenIntegration(new ConfigGuiLayer(holder, Side.CLIENT), screen);
             return null;
         };
         

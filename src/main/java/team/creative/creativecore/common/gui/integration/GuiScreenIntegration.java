@@ -14,13 +14,19 @@ import team.creative.creativecore.common.gui.IScaleableGuiScreen;
 import team.creative.creativecore.common.network.CreativePacket;
 
 public class GuiScreenIntegration extends Screen implements IGuiIntegratedParent, IScaleableGuiScreen {
-    
+
     public final Minecraft mc = Minecraft.getInstance();
+    protected final Screen parent;
     private List<GuiLayer> layers = new ArrayList<>();
     protected ScreenEventListener listener;
-    
+
     public GuiScreenIntegration(GuiLayer layer) {
+        this(layer, null);
+    }
+
+    public GuiScreenIntegration(GuiLayer layer, Screen parent) {
         super(Component.literal("gui-api"));
+        this.parent = parent;
         layer.setParent(this);
         this.layers.add(layer);
         layer.init();
@@ -130,6 +136,11 @@ public class GuiScreenIntegration extends Screen implements IGuiIntegratedParent
         closeLayer(layers.size() - 1);
     }
     
+    @Override
+    public void onClose() {
+        mc.setScreen(parent);
+    }
+
     @Override
     public void mouseMoved(double x, double y) {
         listener.mouseMoved(x, y);

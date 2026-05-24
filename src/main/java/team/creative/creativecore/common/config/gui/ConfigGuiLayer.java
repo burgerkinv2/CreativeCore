@@ -142,6 +142,15 @@ public class ConfigGuiLayer extends GuiLayer {
             CreativeCore.CONFIG_HANDLER.save(provider(), Side.CLIENT);
         }
     }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == 256 && holder != rootHolder) {
+            loadHolder(holder.parent());
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
     
     @Override
     public void closeTopLayer() {

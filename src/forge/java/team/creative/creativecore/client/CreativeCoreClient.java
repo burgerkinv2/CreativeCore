@@ -61,7 +61,7 @@ public class CreativeCoreClient {
         ModLoadingContext.get().registerExtensionPoint(IConfigScreenFactory.class, () -> ((a, b) -> {
             ICreativeConfigHolder holder = CreativeConfigRegistry.ROOT.followPath(modid);
             if (holder != null && !holder.isEmpty(Side.CLIENT))
-                return new GuiScreenIntegration(new ConfigGuiLayer(holder, Side.CLIENT));
+                return new GuiScreenIntegration(new ConfigGuiLayer(holder, Side.CLIENT), b);
             return null;
         }));
     }
